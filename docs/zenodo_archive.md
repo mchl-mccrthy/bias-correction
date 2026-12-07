@@ -1,10 +1,12 @@
 # Zenodo release file list
 
-Prepare two records from **one Git tag**. Each should unzip to a runnable
-repository root. Preserve the paths below: the configs resolve them relative
-to the source files, not to the user's current directory.
+Prepare three linked records. Both example applications use **one Git tag**
+and should unzip to a runnable repository root. The climate data record
+contains the corrected datasets and documentation, not another software copy.
+Preserve the paths below: the configs resolve them relative to the source
+files, not to the user's current directory.
 
-## Source shared by both records
+## Source shared by both example applications
 
 After committing and tagging the code actually used for the final results,
 export the source into two empty staging directories. For example, replace
@@ -22,7 +24,7 @@ uncommitted file. Add the appropriate inputs listed below to each staging
 directory. Document their sources, versions, processing and redistribution
 terms separately from the software licence.
 
-## Record 1: Andermatt-Zurich laptop example
+## Record 1: Andermatt-Zurich example application
 
 Add just these five data files under `input_data/andermatt_zurich_1981_2020/`:
 
@@ -39,7 +41,7 @@ From the unpacked root, follow the README to install EQTM and run
 `python -m scripts.run_eqtm`, or use `run('matlab/run_eqtm.m')` in MATLAB.
 The Windows walkthrough is in `docs/example_setup_windows.txt`.
 
-## Record 2: Switzerland paper experiments
+## Record 2: Switzerland example application
 
 Add these five data files under `input_data/switzerland_1981_2020/`:
 
@@ -88,6 +90,16 @@ diagnostic plots, transfer archives, CorelDRAW working files/backups,
 environments, caches and cluster logs. The general diagnostic and plotting
 **code** stays in both records.
 
+## Record 3: Bias-corrected Switzerland climate data
+
+Include the four final Switzerland bias-corrected NetCDF files: temperature
+and precipitation, each with trend mapping on and off. Keep the two variants
+clearly distinguished and independently downloadable. Exclude cross-validation
+grids and duplicate MATLAB outputs.
+
+Include documentation of the units, period, input products, configuration,
+run version and data licence, with links to the example application records.
+
 ## Before upload
 
 1. Check the tag, software metadata and NetCDF version attribution agree.
@@ -96,5 +108,5 @@ environments, caches and cluster logs. The general diagnostic and plotting
    the manuscript, not an earlier run with the same filenames.
 3. Zip the staged contents (use ZIP64 for the Swiss NetCDFs), test extraction
    and record SHA-256 checksums. Check config paths from the extracted copies.
-4. Cross-link the two records and cite their version-specific DOIs in the
+4. Cross-link the three records and cite their version-specific DOIs in the
    manuscript.

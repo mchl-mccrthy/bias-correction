@@ -34,7 +34,7 @@ end
 function out = eqtmversion()
 
 % Return the release identifier written to the NetCDF variable
-out = '0.2.0';
+out = '1.0.0';
 end
 
 % Format key EQTM parameters for output metadata
