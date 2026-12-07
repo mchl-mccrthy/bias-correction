@@ -43,15 +43,15 @@ def main() -> None:
         rows.extend(_crossvalidatevariable(cfg_on, cfg_off))
 
     cv_dir = _cvroot(config_pairs[0][0])
-    cv_dir.mkdir(parents=True, exist_ok=True)
     folds = pd.DataFrame(rows)
     configs = [pair[0] for pair in config_pairs]
-    _fold_export(folds, configs).to_csv(cv_dir / "switzerland_cross_validation_folds.csv", index=False)
+    fold_table = _fold_export(folds, configs)
     summary = _summarise(folds, configs)
-    summary.to_csv(cv_dir / "switzerland_cross_validation_summary.csv")
     paper_dir = Path(__file__).resolve().parents[1] / "figures_and_tables"
-    paper_dir.mkdir(parents=True, exist_ok=True)
-    summary.to_csv(paper_dir / "switzerland_cross_validation_summary.csv")
+    for directory in (cv_dir, paper_dir):
+        directory.mkdir(parents=True, exist_ok=True)
+        fold_table.to_csv(directory / "cross_validation_folds.csv", index=False)
+        summary.to_csv(directory / "cross_validation.csv")
 
 
 def _crossvalidatevariable(

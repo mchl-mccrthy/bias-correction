@@ -8,6 +8,7 @@ import pandas as pd
 from .spatial import indexofclosest2
 
 
+
 @dataclass
 class QMFs:
     probabilities: np.ndarray
@@ -41,6 +42,8 @@ def getqmfs(
     raw_time: pd.DatetimeIndex,
     qmf_period: str,
     n_quantiles: int,
+    *,
+    station_cells: np.ndarray | None = None,
 ) -> QMFs:
     if not station_time.equals(raw_time):
         raise ValueError("Station and grid time vectors must match exactly.")
@@ -52,7 +55,10 @@ def getqmfs(
     station_quantiles = np.full((n_quantiles, n_stations, n_periods), np.nan)
     raw_quantiles = np.full((n_quantiles, n_stations, n_periods), np.nan)
 
-    rows, cols = indexofclosest2(station_x, station_y, raw_x, raw_y)
+    if station_cells is None:
+        rows, cols = indexofclosest2(station_x, station_y, raw_x, raw_y)
+    else:
+        rows, cols = np.unravel_index(station_cells, raw_clim_var.shape[:2])
     for i_station in range(n_stations):
         station_values = station_clim_var.iloc[:, i_station].to_numpy()
         raw_station_values = raw_clim_var[rows[i_station], cols[i_station], :]

@@ -2,7 +2,7 @@
 function [raw_quantile_mae,bc_quantile_mae] = getquantilemae(...
     station_clim_var,raw_station_clim_var,bc_station_clim_var)
 
-% Get number of stations
+% Count the stations in the observation table
 n_stations = width(station_clim_var);
 
 % Preallocate space for quantile MAE
@@ -10,7 +10,7 @@ raw_quantile_mae = nan(1,n_stations);
 bc_quantile_mae = nan(1,n_stations);
 q = linspace(0,1,1000);
 
-% Loop through stations
+% Compare the empirical quantiles at each station
 for i_station = 1:n_stations
 
     % Extract timestep values
@@ -29,10 +29,9 @@ for i_station = 1:n_stations
         raw_quantiles = quantile(raw_tmp(valid),q);
         bc_quantiles = quantile(bc_tmp(valid),q);
         raw_quantile_mae(i_station) = mean(...
-            abs(raw_quantiles - station_quantiles),'omitnan');
+            abs(raw_quantiles-station_quantiles),'omitnan');
         bc_quantile_mae(i_station) = mean(...
-            abs(bc_quantiles - station_quantiles),'omitnan');
+            abs(bc_quantiles-station_quantiles),'omitnan');
     end
 end
-
 end

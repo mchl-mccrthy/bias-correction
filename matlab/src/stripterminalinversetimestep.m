@@ -9,5 +9,4 @@ pattern = ['(^|\s+)(day|days|d|hour|hours|hr|hrs|h)' ...
     '(-1|\^-?1|\^\{-?1\}|\$\^\{-?1\}\$)\s*$'];
 base_units = regexprep(base_units,pattern,'','ignorecase');
 base_units = strtrim(base_units);
-
 end

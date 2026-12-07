@@ -731,6 +731,13 @@ def _format_axes(ax: plt.Axes) -> None:
         text.set_fontsize(FONT_SIZE)
     legend = ax.get_legend()
     if legend is not None:
+        legend.set_loc("lower center")
+        legend.set_bbox_to_anchor(
+            (0.5, 1.16 if ax.get_title() else 1.04),
+            transform=ax.transAxes,
+        )
+        legend.set_ncols(1)
+        legend.borderaxespad = 0
         legend.set_frame_on(False)
         for text in legend.get_texts():
             text.set_fontsize(FONT_SIZE)
@@ -740,9 +747,13 @@ def _format_axes(ax: plt.Axes) -> None:
 
 
 def _wrap_axis_label(label: str, width: int = AXIS_LABEL_WRAP_WIDTH) -> str:
-    """Soft-wrap an axis label at word boundaries without splitting notation."""
+    """Soft-wrap an axis label without splitting its final unit expression."""
     if not label or "\n" in label:
         return label
+    unit_match = re.search(r"\([^()]*\)\s*$", label)
+    if unit_match is not None:
+        units = unit_match.group(0).replace(" ", "\N{NO-BREAK SPACE}")
+        label = label[:unit_match.start()] + units
     return textwrap.fill(
         label,
         width=width,
@@ -771,7 +782,10 @@ def _format_date_axis(ax: plt.Axes) -> None:
 
 def _format_numeric_ticks(ax: plt.Axes) -> None:
     max_ticks = getattr(ax, "_eqtm_max_ticks", MAX_TICKS)
-    if not getattr(ax, "_eqtm_colorbar", False) and not _has_date_axis(ax, "x"):
+    fixed_x_ticks = getattr(ax, "_eqtm_fixed_x_ticks", None)
+    if fixed_x_ticks is not None:
+        ax.xaxis.set_major_locator(mticker.FixedLocator(fixed_x_ticks))
+    elif not getattr(ax, "_eqtm_colorbar", False) and not _has_date_axis(ax, "x"):
         ax.xaxis.set_major_locator(mticker.MaxNLocator(nbins=max_ticks, min_n_ticks=MIN_TICKS))
     if not getattr(ax, "_eqtm_categorical_y", False) and not _has_date_axis(ax, "y"):
         ax.yaxis.set_major_locator(mticker.MaxNLocator(nbins=max_ticks, min_n_ticks=MIN_TICKS))

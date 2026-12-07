@@ -1,14 +1,16 @@
-% Make strip plot of Theil-Sen slope mean absolute errors
-function plottrendmae(station_theil_sen_slopes,raw_station_theil_sen_slopes,...
+% Plot the absolute error of each station's Theil-Sen slope
+function plottrendmae(station_theil_sen_slopes,...
+    raw_station_theil_sen_slopes,...
     bc_station_theil_sen_slopes,file_path_figures_tables,clim_var_name,...
     clim_var_long_name,clim_var_units,agg_method)
 
 % Get trend units and trend errors
 trend_units = trendunits(clim_var_units,agg_method);
-raw_trend_ae = abs(raw_station_theil_sen_slopes - station_theil_sen_slopes);
-bc_trend_ae = abs(bc_station_theil_sen_slopes - station_theil_sen_slopes);
+raw_trend_ae = abs(raw_station_theil_sen_slopes-...
+    station_theil_sen_slopes);
+bc_trend_ae = abs(bc_station_theil_sen_slopes-station_theil_sen_slopes);
 
-% Make plot
+% Compare the station errors for the raw and corrected slopes
 figure()
 hold on
 h_raw = plotstripgroup(raw_trend_ae,1,[0.45 0.45 0.45]);
@@ -23,7 +25,6 @@ legend([h_raw h_bc],{'Raw','Bias-corrected'},'Location','eastoutside')
 formatfigure(gcf,4,2,4)
 print(gcf,fullfile(file_path_figures_tables,[clim_var_name ...
     '_trend_mae_strip.png']),'-dpng','-r300');
-
 end
 
 % Plot one deterministic jittered strip group
@@ -46,11 +47,10 @@ else
 end
 
 % Plot station values and group median
-y_values = repmat(y_value,1,n_values) + jitter;
+y_values = repmat(y_value,1,n_values)+jitter;
 h_scatter = scatter(values,y_values,10,'filled',...
     'MarkerFaceColor',color_value,'MarkerEdgeColor',color_value);
 hold on
 plot([median(values,'omitnan') median(values,'omitnan')],...
     [y_value-0.18 y_value+0.18],'k','LineWidth',1)
-
 end

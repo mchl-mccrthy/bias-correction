@@ -9,6 +9,7 @@ import pandas as pd
 from eqtm.config import validateconfig
 from eqtm.core import mapquantiles
 from eqtm.qmf import QMFs
+from eqtm.spatial import cellanchors
 from scripts.config_andermatt_zurich_tas import config_andermatt_zurich_tas
 
 
@@ -25,10 +26,11 @@ class ParallelTests(unittest.TestCase):
         self.time = pd.date_range("2000-01-01", periods=6)
 
     def run_mapping(self, use_parallel, n_workers, keep_grid_biases=True):
+        anchors = cellanchors(self.station_x, self.station_y, self.x, self.y, None,
+                              "projected", 0, 1, ["A", "B"], "tas")
         return mapquantiles(
-            self.raw, self.station_x, self.station_y, None, self.qmfs,
-            self.x, self.y, None, "additive", "whole", self.time, 1,
-            "projected", 0, use_parallel=use_parallel, n_workers=n_workers,
+            self.raw, anchors, self.qmfs, "additive", "whole", self.time,
+            use_parallel=use_parallel, n_workers=n_workers,
             keep_grid_biases=keep_grid_biases,
         )
 

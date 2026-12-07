@@ -1,4 +1,5 @@
-% Make figures more visually appealing
+% Set the plotting area, margins, fonts and line widths for diagnostic
+% figures
 function formatfigure(figure_handle,plot_width,plot_height,margin)
 
 % Specify line width, font size, tick length
@@ -18,7 +19,7 @@ axis_handle = gca(figure_handle);
 set(axis_handle,'Units','centimeters');
 set(axis_handle,'Position',[margin margin plot_width plot_height]);
 
-% Make sure font sizes are correct
+% Apply the same font size to the figure text
 axis_handle.TitleFontSizeMultiplier = 1;
 axis_handle.LabelFontSizeMultiplier = 1;
 axis_handle.Title.FontWeight = 'bold';
@@ -38,9 +39,10 @@ axis_handle.LineWidth = box_line_width;
 
 % Remove legend boxes
 legend_handles = findobj(figure_handle,'Type','Legend');
-set(legend_handles,'Box','off');
+set(legend_handles,'Box','off','Location','northoutside', ...
+    'Orientation','vertical');
+set(axis_handle,'Position',[margin margin plot_width plot_height]);
 
 % Ensure the figure is displayed correctly
 drawnow;
-
 end

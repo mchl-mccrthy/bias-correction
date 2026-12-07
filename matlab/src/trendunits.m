@@ -12,5 +12,4 @@ end
 % Mean aggregation keeps native units and adds per-year trend units
 base_units = formatunits(clim_var_units);
 units_trend = appendunitfactor(base_units,'year^{-1}');
-
 end

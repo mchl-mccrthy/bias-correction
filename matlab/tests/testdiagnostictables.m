@@ -1,8 +1,14 @@
+% Test the station and domain diagnostic tables
 function tests = testdiagnostictables
+
+% Collect the local diagnostic table tests
 tests = functiontests(localfunctions);
 end
 
+% Test station means over coincident records
 function testCoincidentMeans(testCase)
+
+% Create station and grid series with different gaps
 station = array2table([1 NaN; NaN NaN; 3 NaN]);
 raw = array2table([2 10; 100 10; NaN 10]);
 bc = array2table([1.5 10; 100 10; 5 10]);
@@ -12,7 +18,10 @@ verifyEqual(testCase,raw_mean,[2 NaN]);
 verifyEqual(testCase,bc_mean,[1.5 NaN]);
 end
 
+% Test the overview mean and slope columns
 function testOverviewMeansAndSlopes(testCase)
+
+% Build a summary from known station values
 summary = makesummarytable('tas',[1 3],[-1 5],[1 3],...
     [2 4],[0 0],[3 5],[0 0],[10 20],[12 24],[10 20]);
 verifyEqual(testCase,summary.Observed_mean,[15;15]);
@@ -22,7 +31,10 @@ verifyEqual(testCase,summary.Model_trend,[2;2]);
 verifyEqual(testCase,summary.MAE_trends,[2;0]);
 end
 
+% Test the slope estimator on arrays and with outliers
 function testTheilSenSlopeIsRobustAndSupportsArrays(testCase)
+
+% Set up a short time series with a known slope
 years = [2000 2001 2002 2003];
 values = [1 3 105 7];
 verifyEqual(testCase,theilsenslope(years,values),2,'AbsTol',1e-12);
@@ -30,7 +42,10 @@ grid = reshape([values;4 NaN 4 4],1,2,4);
 verifyEqual(testCase,theilsenslope(years,grid,3),[2 0],'AbsTol',1e-12);
 end
 
+% Test the diagnostic CSV exports
 function testDiagnosticCsvFiles(testCase)
+
+% Prepare a temporary output directory
 folder = tempname;
 mkdir(folder)
 cleanup = onCleanup(@() rmdir(folder,'s'));
@@ -61,7 +76,7 @@ for k = 1:2
     ncwriteatt(file,'time','units','days since 2000-01-01');
     nccreate(file,'tas','Dimensions',{'lon',2,'lat',2,'time',numel(time)});
     grid = repmat(reshape(values+3-k,1,1,[]),2,2,1);
-    grid(:,2,:) = grid(:,2,:) + repmat(reshape(20*values,1,1,[]),2,1,1);
+    grid(:,2,:) = grid(:,2,:)+repmat(reshape(20*values,1,1,[]),2,1,1);
     ncwrite(file,'tas',grid);
 end
 diagnostics = makediagnostics(cfg);

@@ -3,14 +3,14 @@ function [raw_annual_mae,bc_annual_mae] = getannualmae(...
     station_clim_var_yearly,raw_station_clim_var_yearly,...
     bc_station_clim_var_yearly)
 
-% Get number of stations
+% Count the station series
 n_stations = width(station_clim_var_yearly);
 
 % Preallocate space for annual MAE
 raw_annual_mae = nan(1,n_stations);
 bc_annual_mae = nan(1,n_stations);
 
-% Loop through stations
+% Compare yearly values at each station
 for i_station = 1:n_stations
 
     % Extract annual values
@@ -25,11 +25,12 @@ for i_station = 1:n_stations
 
     % Calculate MAE if any valid years are available
     if any(valid)
-        raw_annual_mae(i_station) = mean(abs(raw_tmp(valid) - station_tmp(valid)),...
+        raw_annual_mae(i_station) = mean(...
+            abs(raw_tmp(valid)-station_tmp(valid)),...
             'omitnan');
-        bc_annual_mae(i_station) = mean(abs(bc_tmp(valid) - station_tmp(valid)),...
+        bc_annual_mae(i_station) = mean(...
+            abs(bc_tmp(valid)-station_tmp(valid)),...
             'omitnan');
     end
 end
-
 end

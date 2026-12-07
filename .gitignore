@@ -32,6 +32,14 @@ paper/figures_and_tables/*.csv
 # Files
 to-do_list.txt
 
+# Local transfer files and pre-interpolation snapping experiment (not release inputs)
+/eqtm_figure_update.zip
+/eqtm_figure_update - Copy.zip
+/fold_check.zip
+/switzerland_cross_validation_folds.csv
+/paper/scripts/make_station_level_quantile_plots.py
+/tests/test_station_level_quantile_plots.py
+
 # OS files
 .DS_Store
 Thumbs.db

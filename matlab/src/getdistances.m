@@ -1,6 +1,7 @@
 % Get pairwise distances between two coordinate sets
 function D = getdistances(x1,y1,x2,y2,coordinate_system,z1,z2,idw_alpha)
 
+% Calculate horizontal distances in the specified coordinate system
 if strcmp(coordinate_system,'projected')
 
     % Use Euclidean distance for projected coordinates
@@ -25,11 +26,11 @@ if idw_alpha > 0
         error('cfg.idw_alpha > 0 requires elevation in both grid and station data.')
     end
 
+    % Combine horizontal distance with the scaled elevation difference
     dz = z1(:)-z2(:)';
     D = sqrt(D.^2+(idw_alpha.*dz).^2);
 end
 
 % Avoid division by zero in inverse-distance weighting
 D(D == 0) = eps;
-
 end

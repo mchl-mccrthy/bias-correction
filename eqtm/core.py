@@ -9,7 +9,7 @@ import numpy as np
 from .config import BiasCorrectionConfig, validateconfig
 from .io import loadgriddata, loadstationdata, savebcdata
 from .qmf import QMFs, getqmfs, period_index
-from .spatial import getdistances, indexofclosest2, spatialmean
+from .spatial import CellAnchors, cellanchors, spatialmean
 from .trends import detrendclimdata, gettrends, interptrends, retrendclimdata
 
 
@@ -54,6 +54,8 @@ def biascorrect(cfg: BiasCorrectionConfig) -> BiasCorrectionResults:
     raw = loadgriddata(cfg.file_path_raw_data, cfg.clim_var_name)
     raw_grid_clim_var = raw.clim_var.copy()
     station_clim_var = station.clim_var.copy()
+    anchors = cellanchors(station.x, station.y, raw.x, raw.y, raw.z, cfg.coordinate_system,
+                          cfg.idw_alpha, cfg.idw_power, station_clim_var.columns, cfg.clim_var_name)
 
     if cfg.trend_mapping:
         raw_grid_trends = gettrends(raw_grid_clim_var, axis=2, window=cfg.trend_window)
@@ -79,23 +81,16 @@ def biascorrect(cfg: BiasCorrectionConfig) -> BiasCorrectionResults:
         raw.time,
         cfg.qmf_period,
         cfg.n_quantiles,
+        station_cells=anchors.station_cells,
     )
 
     bc_grid_clim_var, grid_biases = mapquantiles(
         raw_grid_clim_var,
-        station.x,
-        station.y,
-        station.z,
+        anchors,
         qmfs,
-        raw.x,
-        raw.y,
-        raw.z,
         cfg.bc_type,
         cfg.qmf_period,
         raw.time,
-        cfg.idw_power,
-        cfg.coordinate_system,
-        cfg.idw_alpha,
         use_parallel=cfg.use_parallel,
         n_workers=cfg.n_workers,
         keep_grid_biases=cfg.keep_grid_biases,
@@ -105,17 +100,9 @@ def biascorrect(cfg: BiasCorrectionConfig) -> BiasCorrectionResults:
     if cfg.trend_mapping:
         station_grid_trends = interptrends(
             station_trends,
-            station.x,
-            station.y,
-            station.z,
-            raw.x,
-            raw.y,
-            raw.z,
+            anchors,
             raw_grid_trends,
             cfg.bc_type,
-            cfg.idw_power,
-            cfg.coordinate_system,
-            cfg.idw_alpha,
         )
         del raw_grid_trends
         bc_grid_clim_var = retrendclimdata(
@@ -139,19 +126,11 @@ def biascorrect(cfg: BiasCorrectionConfig) -> BiasCorrectionResults:
 
 def mapquantiles(
     raw_grid_clim_var: np.ndarray,
-    station_x: np.ndarray,
-    station_y: np.ndarray,
-    station_z: np.ndarray | None,
+    anchors: CellAnchors,
     qmfs: QMFs,
-    raw_x: np.ndarray,
-    raw_y: np.ndarray,
-    raw_z: np.ndarray | None,
     bc_type: str,
     qmf_period: str,
     raw_time,
-    idw_power: float,
-    coordinate_system: str,
-    idw_alpha: float,
     use_parallel: bool = False,
     n_workers: int | None = None,
     keep_grid_biases: bool = False,
@@ -170,46 +149,27 @@ def mapquantiles(
     bc_grid_clim_var = np.full_like(raw_grid_clim_var, np.nan)
     grid_biases = np.full_like(raw_grid_clim_var, np.nan) if keep_grid_biases else None
 
-    distances = getdistances(
-        raw_x.ravel(),
-        raw_y.ravel(),
-        station_x,
-        station_y,
-        coordinate_system,
-        None if raw_z is None else raw_z.ravel(),
-        station_z,
-        idw_alpha,
-    )
-    rows, cols = indexofclosest2(station_x, station_y, raw_x, raw_y)
-    station_lin_inds = np.ravel_multi_index((rows, cols), raw_x.shape)
-
     def process_timestep(i_time: int) -> tuple[np.ndarray, np.ndarray]:
         return mapquantilestimestep(
             raw_grid_clim_var[:, :, i_time],
-            station_lin_inds,
+            anchors,
             qmfs.raw_quantiles,
             biases,
             raw_time[i_time],
             qmf_period,
-            distances,
-            raw_x,
             bc_type,
-            idw_power,
         )
 
     n_timesteps = raw_grid_clim_var.shape[2]
     if use_parallel:
         state = (
             raw_grid_clim_var,
-            station_lin_inds,
+            anchors,
             qmfs.raw_quantiles,
             biases,
             raw_time,
             qmf_period,
-            distances,
-            raw_x,
             bc_type,
-            idw_power,
             keep_grid_biases,
         )
         worker_count = min(n_workers or _availableworkers(), n_timesteps)
@@ -253,28 +213,22 @@ def _mapquantilesworker(i_time: int) -> tuple[np.ndarray, np.ndarray | None]:
         raise RuntimeError("Parallel quantile-mapping worker was not initialized.")
     (
         raw_grid_clim_var,
-        station_lin_inds,
+        anchors,
         raw_quantiles,
         biases,
         raw_time,
         qmf_period,
-        distances,
-        raw_x,
         bc_type,
-        idw_power,
         keep_grid_biases,
     ) = _PARALLEL_MAP_STATE
     bc_timestep, bias_timestep = mapquantilestimestep(
         raw_grid_clim_var[:, :, i_time],
-        station_lin_inds,
+        anchors,
         raw_quantiles,
         biases,
         raw_time[i_time],
         qmf_period,
-        distances,
-        raw_x,
         bc_type,
-        idw_power,
     )
     return bc_timestep, bias_timestep if keep_grid_biases else None
 
@@ -300,22 +254,19 @@ def getquantilebiases(
 
 def mapquantilestimestep(
     raw_grid_clim_var_timestep: np.ndarray,
-    station_lin_inds: np.ndarray,
+    anchors: CellAnchors,
     raw_quantiles: np.ndarray,
     biases: np.ndarray,
     raw_time_timestep,
     qmf_period: str,
-    distances: np.ndarray,
-    grid_x: np.ndarray,
     bc_type: str,
-    idw_power: float,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Apply interpolated station quantile corrections to one grid timestep."""
 
-    raw_station = raw_grid_clim_var_timestep.ravel()[station_lin_inds]
+    raw_station = raw_grid_clim_var_timestep.ravel()[anchors.station_cells]
     i_period = period_index(raw_time_timestep, qmf_period)
 
-    n_stations = len(station_lin_inds)
+    n_stations = len(raw_station)
     station_biases = np.full(n_stations, np.nan)
     for i_station in range(n_stations):
         raw_q = raw_quantiles[:, i_station, i_period]
@@ -323,12 +274,7 @@ def mapquantilestimestep(
             raw_station[i_station], raw_q, biases[:, i_station, i_period]
         )
 
-    valid = np.isfinite(station_biases)
-    d = distances[:, valid]
-    b = station_biases[valid]
-    weights = d ** (-idw_power)
-    weights = weights / weights.sum(axis=1, keepdims=True)
-    grid_biases = (weights @ b).reshape(grid_x.shape)
+    grid_biases = anchors.interpolate(station_biases).reshape(raw_grid_clim_var_timestep.shape)
 
     if bc_type == "multiplicative":
         grid_biases[grid_biases < 0] = 0

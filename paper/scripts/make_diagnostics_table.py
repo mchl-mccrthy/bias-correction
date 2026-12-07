@@ -36,7 +36,7 @@ def main() -> None:
         pr_on,
         pr_off,
     )
-    table.to_csv(figure_dir / "diagnostics_summary.csv", float_format="%.3g")
+    table.to_csv(figure_dir / "diagnostics_summary.csv")
 
 
 def _diagnostics_table(

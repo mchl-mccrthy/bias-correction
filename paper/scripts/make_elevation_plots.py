@@ -55,6 +55,7 @@ def main() -> None:
             switzerland=switzerland,
             x_label=f"{cfg.clim_var_long_name} ({_yearly_units(cfg)})",
             path=figure_dir / f"{cfg.clim_var_name}_elevation_mean.png",
+            x_ticks=(500, 1500, 2500) if cfg.clim_var_name == "pr" else None,
         )
         _elevation_plot(
             grid_values=diagnostics.bc_grid_theil_sen_slopes,
@@ -114,10 +115,13 @@ def _elevation_plot(
     switzerland,
     x_label: str,
     path: Path,
+    x_ticks: tuple[float, ...] | None = None,
 ) -> None:
     grid_values = _mask_outside_switzerland(grid_x, grid_y, grid_values, switzerland)
     grid_z = _mask_outside_switzerland(grid_x, grid_y, grid_z, switzerland)
     fig, ax = _new_figure(3, 3, 4)
+    if x_ticks is not None:
+        ax._eqtm_fixed_x_ticks = x_ticks
     valid_grid = np.isfinite(grid_values) & np.isfinite(grid_z)
     ax.scatter(
         grid_values[valid_grid],

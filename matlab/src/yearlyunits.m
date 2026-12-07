@@ -11,5 +11,4 @@ end
 base_units = stripterminalinversetimestep(clim_var_units);
 base_units = formatunits(base_units);
 units_yearly = appendunitfactor(base_units,'year^{-1}');
-
 end

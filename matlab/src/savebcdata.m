@@ -8,10 +8,10 @@ if ~exist(output_folder,'dir')
     mkdir(output_folder)
 end
 
-% Permute data back to ECMWF standard
+% Restore the dimension order used by the input NetCDF variable
 bc_clim_var = permute(bc_clim_var,[2 1 3]);
 
-% Copy the raw NetCDF structure and replace the climate variable with 
+% Copy the raw NetCDF structure and replace the climate variable with
 % bias-corrected data
 copyfile(file_path_raw_data,file_path_bc_data);
 ncwrite(file_path_bc_data,clim_var_name,bc_clim_var);
@@ -28,19 +28,19 @@ ncwriteatt(file_path_bc_data,clim_var_name,'eqtm_parameters',...
 ncwriteatt(file_path_bc_data,'/','history',...
    sprintf('%s: replaced %s with bias-corrected data (EQTM)',...
    datestr(now,30),clim_var_name));
-
 end
 
 % Get EQTM version used for output metadata
 function out = eqtmversion()
 
+% Return the release identifier written to the NetCDF variable
 out = '0.2.0';
-
 end
 
 % Format key EQTM parameters for output metadata
 function out = eqtmparameters(cfg)
 
+% Collect the parameter values stored with the corrected data
 parts = { ...
     ['bc_type=' char(cfg.bc_type)], ...
     ['qmf_period=' char(cfg.qmf_period)], ...
@@ -53,16 +53,15 @@ parts = { ...
     ['coordinate_system=' char(cfg.coordinate_system)], ...
     ['multiplicative_epsilon=' num2str(cfg.multiplicative_epsilon)]};
 out = strjoin(parts,'; ');
-
 end
 
 % Convert logical scalar to text for metadata
 function out = logicaltext(value)
 
+% Write the logical setting as a text value
 if value
     out = 'true';
 else
     out = 'false';
 end
-
 end

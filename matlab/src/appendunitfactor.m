@@ -7,5 +7,4 @@ if isempty(base_units)
 else
     out_units = [base_units ' ' factor];
 end
-
 end

@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .spatial import getdistances, idw_interpolate, indexofclosest2
+from .spatial import CellAnchors
 
 
 def gettrends(clim_data: np.ndarray, axis: int, window: int) -> np.ndarray:
@@ -35,42 +35,23 @@ def retrendclimdata(clim_data: np.ndarray, trends: np.ndarray, bc_type: str, mul
 
 def interptrends(
     station_trends: np.ndarray,
-    station_x: np.ndarray,
-    station_y: np.ndarray,
-    station_z: np.ndarray | None,
-    grid_x: np.ndarray,
-    grid_y: np.ndarray,
-    grid_z: np.ndarray | None,
+    anchors: CellAnchors,
     grid_trends: np.ndarray,
     bc_type: str,
-    idw_power: float,
-    coordinate_system: str,
-    idw_alpha: float,
 ) -> np.ndarray:
     n_timesteps = station_trends.shape[0]
-    out = np.zeros((*grid_x.shape, n_timesteps))
-    rows, cols = indexofclosest2(station_x, station_y, grid_x, grid_y)
-    distances = getdistances(
-        grid_x.ravel(),
-        grid_y.ravel(),
-        station_x,
-        station_y,
-        coordinate_system,
-        None if grid_z is None else grid_z.ravel(),
-        station_z,
-        idw_alpha,
-    )
+    out = np.empty(grid_trends.shape, dtype=float)
+    rows, cols = np.unravel_index(anchors.station_cells, out.shape[:2])
 
     for i_time in range(n_timesteps):
         grid_at_stations = grid_trends[rows, cols, i_time]
         stn_vals = station_trends[i_time, :]
         if bc_type == "additive":
             corr_vals = stn_vals - grid_at_stations
-            corr_vals[~np.isfinite(corr_vals)] = 0
         else:
-            corr_vals = stn_vals / grid_at_stations
-            corr_vals[~np.isfinite(corr_vals)] = 1
-        corr_grid = idw_interpolate(distances, corr_vals, idw_power).reshape(grid_x.shape)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                corr_vals = stn_vals / grid_at_stations
+        corr_grid = anchors.interpolate(corr_vals, neutral=0 if bc_type == "additive" else 1).reshape(out.shape[:2])
         if bc_type == "additive":
             out[:, :, i_time] = grid_trends[:, :, i_time] + corr_grid
         else:

@@ -1,101 +1,100 @@
-# Zenodo archive plan
+# Zenodo release file list
 
-The GitHub repository is kept small and source-code focused. Large NetCDF input
-files and generated outputs are intentionally not tracked in Git. For the paper,
-the frozen Zenodo archive should contain everything needed to reproduce the
-reported workflow and figures.
+Prepare two records from **one Git tag**. Each should unzip to a runnable
+repository root. Preserve the paths below: the configs resolve them relative
+to the source files, not to the user's current directory.
 
-## Intended archive contents
+## Source shared by both records
 
-```text
-EQTM-v1.0.0/
-|-- eqtm/
-|-- matlab/
-|-- scripts/
-|-- docs/
-|-- input_data/
-|   |-- boundaries/
-|   `-- switzerland_1981_2020/
-|       |-- gridded/
-|       `-- station/
-|-- output_data/
-|   `-- switzerland_1981_2020/
-|       |-- cross_validation/
-|       |-- trends_off/
-|       |   |-- figures_and_tables/
-|       |   `-- gridded/
-|       `-- trends_on/
-|           |-- figures_and_tables/
-|           `-- gridded/
-|-- paper/
-|   |-- figures_and_tables/
-|   `-- scripts/
-|-- README.md
-|-- pyproject.toml
-|-- LICENSE
-`-- CITATION.cff
+After committing and tagging the code actually used for the final results,
+export the source into two empty staging directories. For example, replace
+`TAG` with the actual tag and unpack the resulting ZIP into each directory:
+
+```sh
+git archive --format=zip --output=source.zip TAG -- README.md LICENSE CITATION.cff pyproject.toml docs eqtm scripts matlab/run_eqtm.m matlab/config matlab/src paper/scripts
 ```
 
-## Archive requirements
+This includes both implementations, configs and paper scripts. The Python
+and MATLAB tests stay in the tagged Git repository but are not included in
+either Zenodo package. Run them from the repository before tagging.
+Check the export contains the snapped-cell helpers; Git cannot export an
+uncommitted file. Add the appropriate inputs listed below to each staging
+directory. Document their sources, versions, processing and redistribution
+terms separately from the software licence.
 
-- Include the exact source code version used in the paper.
-- Include the Switzerland-wide input data used for the paper results.
-- Keep the Andermatt-Zurich dataset as the lightweight example in the software
-  repository.
-- Include the Natural Earth Switzerland boundary file used to mask and outline the paper maps.
-- Include the configuration files used to run the Switzerland paper workflow.
-- Use relative paths in all archived configuration files.
-- Place gridded inputs in `input_data/switzerland_1981_2020/gridded/`
-  and station inputs in `input_data/switzerland_1981_2020/station/`.
-- Write bias-corrected gridded outputs to
-  `output_data/switzerland_1981_2020/trends_on/gridded/` and
-  `output_data/switzerland_1981_2020/trends_off/gridded/`.
-- Write diagnostic figures and tables to
-  `output_data/switzerland_1981_2020/trends_on/figures_and_tables/` and
-  `output_data/switzerland_1981_2020/trends_off/figures_and_tables/`.
-- Include scripts used to create the paper figures.
-- Include either generated reference outputs or instructions for recreating
-  them from the input data.
-- Include validation notes comparing the Python and MATLAB implementations.
-- Cite the Zenodo DOI in the paper's Code and data availability section.
+## Record 1: Andermatt-Zurich laptop example
 
-## GitHub exclusions
-
-The following are ignored in GitHub because they are large or generated:
+Add just these five data files under `input_data/andermatt_zurich_1981_2020/`:
 
 ```text
-input_data/
-output_data/
-archive/
-*.nc
-*.mat
+gridded/tas_andermatt_zurich_1981_2020.nc
+gridded/pr_andermatt_zurich_1981_2020.nc
+station/andermatt_zurich_coordinates.csv
+station/andermatt_zurich_tas.csv
+station/andermatt_zurich_pr.csv
 ```
 
-These files can still be included in the final Zenodo archive.
+No boundary, Swiss-wide dataset or precomputed `output_data/` is needed.
+From the unpacked root, follow the README to install EQTM and run
+`python -m scripts.run_eqtm`, or use `run('matlab/run_eqtm.m')` in MATLAB.
+The Windows walkthrough is in `docs/example_setup_windows.txt`.
 
-## Pre-archive checklist
+## Record 2: Switzerland paper experiments
 
-1. Confirm that the Python runner works from the archive root:
+Add these five data files under `input_data/switzerland_1981_2020/`:
 
-   ```powershell
-   python -m scripts.run_eqtm
-   ```
+```text
+gridded/tas_switzerland_1981_2020.nc
+gridded/pr_switzerland_1981_2020.nc
+station/switzerland_coordinates.csv
+station/switzerland_tas.csv
+station/switzerland_pr.csv
+```
 
-2. Confirm that the Python paper experiments runner works from the archive root:
+Under `input_data/boundaries/`, include **the boundary used for the final
+maps**: either `switzerland_boundary.geojson` or the Natural Earth
+`ne_10m_admin_0_countries` shapefile with its matching `.shp`, `.shx`,
+`.dbf`, `.prj` and `.cpg` files and source/version notes. Preserve any
+subdirectory used in the run. No Andermatt-Zurich inputs are needed here.
 
-   ```powershell
-   python -m paper.scripts.run_paper_all
-   ```
+From the unpacked root, `python -m paper.scripts.run_paper_all` runs the
+experiments, MATLAB comparison, cross-validation and paper outputs. MATLAB
+must be on the path. The four Swiss configs provide the settings for Table 1.
 
-3. Confirm that the MATLAB runner works from the archive root:
+### Swiss reference results
 
-   ```matlab
-   run('matlab/run_eqtm.m')
-   ```
+Offer a separate, small reference-results ZIP **in the same Swiss record**.
+Use the verified final snapped-cell run. Include the following under
+`paper/figures_and_tables/`; each PNG pattern stands for exactly two files,
+with `tas` and `pr` substituted for `VAR`.
 
-4. Confirm that paper figure scripts run from the archive root.
-5. Confirm that no configuration files contain private absolute paths.
-6. Confirm that the version number in `README.md`, `pyproject.toml`, and
-   `CITATION.cff` matches the Git tag and Zenodo version.
-7. Confirm that the archive includes `LICENSE` and the code licence is stated
-   in the paper.
+| Manuscript item | Files |
+|---|---|
+| Figure 1 (workflow) | `flow_chart.png` (copy the final export; not generated by Python) |
+| Figure 2 (maps and elevation) | `VAR_long_term_average_map.png`, `VAR_trend_map.png`, `VAR_elevation_mean.png`, `VAR_elevation_trend.png` |
+| Figure 3 (quantiles in the final grid) | `VAR_all_stations_qq.png`, `VAR_qm_residuals.png`, `VAR_quantile_mae_strip.png` |
+| Figure 4 (yearly values and trends) | `VAR_trends_scatter.png`, `VAR_annual_mae_strip.png`, `VAR_trend_mae_strip.png` |
+| Figure 5 (seasonal trends) | `VAR_seasonal_trend_mae.png`, `seasonal_trend_mae.csv` |
+| Tables 2, 3 and B1 | `diagnostics_summary.csv`, `cross_validation.csv`, `matlab_python_comparison.csv`, respectively |
+
+Include `paper/figures_and_tables/cross_validation_folds.csv` alongside
+the summary tables. It identifies the held-out stations and reports their
+errors. The runner also writes a copy in the run output directory; only the
+paper copy is needed in the archive.
+
+Leave out station-level pre-interpolation plots, exploratory snapping runs,
+temporary MATLAB and per-fold NetCDFs, per-fold training CSVs, duplicate
+diagnostic plots, transfer archives, CorelDRAW working files/backups,
+environments, caches and cluster logs. The general diagnostic and plotting
+**code** stays in both records.
+
+## Before upload
+
+1. Check the tag, software metadata and NetCDF version attribution agree.
+   Record tested Python, package and MATLAB versions.
+2. Check the reference panels, tables and folds are from the run reported in
+   the manuscript, not an earlier run with the same filenames.
+3. Zip the staged contents (use ZIP64 for the Swiss NetCDFs), test extraction
+   and record SHA-256 checksums. Check config paths from the extracted copies.
+4. Cross-link the two records and cite their version-specific DOIs in the
+   manuscript.

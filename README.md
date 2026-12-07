@@ -21,12 +21,11 @@ There are two implementations of this workflow: one MATLAB and one Python. The P
 ## Reproducible archive
 
 This repository is intended for source-code development and does not track
-large input or output data files. The frozen version associated with a paper
-will be archived on Zenodo as a single reproducible package containing the
-source code, configuration files, input data, and scripts used to produce the
-paper figures.
-
-The intended archive layout is described in `docs/zenodo_archive.md`.
+large input or output data files. Two Zenodo records are planned for the same
+software release: the **Andermatt-Zurich example** for running EQTM on a laptop,
+and the **Switzerland paper experiments** for reproducing the manuscript figures
+and tables. Each includes the source code and its own inputs; neither requires
+downloading the other. See the [archive file list](docs/zenodo_archive.md).
 
 ## How to use this workflow
 
@@ -155,6 +154,12 @@ The workflow assumes:
 
 - When station trend corrections are unavailable, the trend correction is set to a neutral value so the raw gridded trend is retained.
 - For geographic coordinates, IDW distances are calculated using great-circle distance. For projected coordinates, they are calculated using Euclidean distance.
+- Each station's quantile and trend corrections are anchored at the centre of
+  its nearest raw grid cell, using that cell's elevation for elevation-aware
+  IDW. The observed station coordinates and elevations are not changed.
+  If stations for the same variable share a cell, EQTM warns once, fits each
+  station separately, and averages their available corrections at each time
+  step before interpolating from that cell.
 - IDW distances include elevation when `idw_alpha > 0`. Set `idw_alpha = 0`
   for horizontal-distance IDW. For `idw_alpha > 0`, projected coordinates and
   elevation are assumed to be in metres.
