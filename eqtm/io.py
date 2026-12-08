@@ -38,11 +38,6 @@ class StationData:
     time: pd.DatetimeIndex
 
 
-def hasncvar(file_path: str | Path, var_name: str) -> bool:
-    with xr.open_dataset(file_path, decode_times=False) as ds:
-        return var_name in ds.variables
-
-
 def loadgriddata(file_path_grid_data: str | Path, clim_var_name: str) -> GridData:
     ds = xr.open_dataset(file_path_grid_data, decode_times=False)
     if clim_var_name not in ds:

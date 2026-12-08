@@ -145,14 +145,3 @@ def indexofclosest2(xq: np.ndarray, yq: np.ndarray, x: np.ndarray, y: np.ndarray
     dist2 = ((query[:, None, :] - grid[None, :, :]) ** 2).sum(axis=2)
     flat_index = np.argmin(dist2, axis=1)
     return np.unravel_index(flat_index, x.shape)
-
-
-def idw_interpolate(distances: np.ndarray, values: np.ndarray, idw_power: float) -> np.ndarray:
-    valid = np.isfinite(values)
-    if not np.any(valid):
-        return np.full(distances.shape[0], np.nan)
-    d = distances[:, valid]
-    v = values[valid]
-    weights = d ** (-idw_power)
-    weights = weights / weights.sum(axis=1, keepdims=True)
-    return weights @ v
