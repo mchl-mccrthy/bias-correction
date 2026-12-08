@@ -4,26 +4,11 @@ For installation and example commands, see the [README](../README.md).
 
 ## Workflow
 
-The workflow has three stages:
-1. Bias-correct raw gridded climate data using station observations.
-2. Calculate diagnostics from the station, raw gridded and bias-corrected gridded climate data.
-3. Make diagnostic plots and tables.
+1. `biascorrect` corrects the raw gridded data using station observations.
+2. `makediagnostics` compares the raw and corrected grids with station observations.
+3. `makeplots` produces diagnostic figures.
 
-Example runners are provided in `matlab/run_eqtm.m` and
-`scripts/run_eqtm.py`.
-
-These runners each contain calls to three functions:
-1. **`biascorrect`**
-   - Applies the bias correction
-   - Optionally writes the bias-corrected dataset to a NetCDF file
-2. **`makediagnostics`**
-   - Reloads the raw, station, and bias-corrected datasets
-   - Computes diagnostic statistics and stores them in a diagnostics structure
-3. **`makeplots`**
-   - Produces diagnostic figures including maps, time series at stations, trend comparisons,
-     quantile-quantile plots.
-
-For a complete end-to-end run, `write_output` should be enabled in the configuration.
+Enable `write_output` for a complete run: diagnostics read the corrected NetCDF file.
 
 ## Configuration
 
@@ -49,27 +34,19 @@ Workflow settings are defined in the example configuration files in
 | `coordinate_system` | Coordinate type for IDW distances (`geographic` or `projected`) |
 
 Both implementations parallelise quantile mapping over independent time steps
-using separate worker processes. On Windows, run a parallel workflow from a
+using separate worker processes. In Python on Windows, run a parallel workflow from a
 script protected by `if __name__ == "__main__":`, as in the supplied runners.
 
 ## Data requirements
 
-The workflow assumes:
-
-- Raw gridded climate data are supplied as NetCDF files containing:
-  - `x, lon, longitude`
-  - `y, lat, latitude`
-  - `time`
-- Station observations cover the same period as the gridded dataset.
-- Missing station observations are represented by `NaN`.
+- Raw gridded NetCDF files contain `time` and one coordinate pair:
+  `x`/`y`, `lon`/`lat`, or `longitude`/`latitude`.
+- Station observations cover the same period as the gridded dataset and use
+  `NaN` for missing values.
 - Station climate-data columns define the stations used in a run. The station
   coordinate file must contain a `station` column with matching names; extra
   stations in the coordinate file are ignored.
 - The climate variable name is consistent between the NetCDF and station datasets.
-- For variables using `agg_method = "sum"`, terminal inverse timestep units
-  such as `day^-1` are removed before yearly diagnostic units are added.
-  For example, `mm day^-1` is labelled as `mm year^-1` for yearly sums and
-  `mm year^-2` for trends in yearly sums.
 
 ## Notes
 
@@ -81,8 +58,7 @@ The workflow assumes:
   If stations for the same variable share a cell, EQTM warns once, fits each
   station separately, and averages their available corrections at each time
   step before interpolating from that cell.
-- IDW distances include elevation when `idw_alpha > 0`. Set `idw_alpha = 0`
-  for horizontal-distance IDW. For `idw_alpha > 0`, projected coordinates and
+- With elevation-aware IDW (`idw_alpha > 0`), projected coordinates and
   elevation are assumed to be in metres.
 - Quantile and yearly MAE diagnostics compare station values with gridded
   values extracted at station locations.
@@ -93,21 +69,22 @@ The workflow assumes:
 - For multiplicative correction, a zero raw quantile is assigned the neutral
   factor 1. This preserves zero values without allowing an undefined ratio to
   distort the spatial interpolation; EQTM does not adjust wet-day occurrence.
-- `makediagnostics` writes `<variable>_diagnostics_summary.csv` in `overview/`
-  and `<station>_<variable>_diagnostics_summary.csv` in `individual_stations/`,
-  both under `file_path_figures_tables`. Each table has Raw and Bias-corrected
-  rows, with quantile/yearly errors, means, and Theil-Sen slopes. Station tables
-  include observed and model means of yearly values over coincident valid years.
-  Overview tables instead include the domain yearly mean and the linear
-  trend fitted to the yearly spatial-average series. Geographic grids use
-  cell-area weights proportional to the cosine of latitude; projected grids
-  use equal cell weights.
-  Error metrics in the overview remain equal-weight averages across stations;
-  trend errors are AE per station and MAE in the overview.
-  CSV headings include plain-text units in both implementations. For precipitation
-  configured in mm/day with sum aggregation, mean yearly values and yearly MAE
-  use mm year^-1, trends and trend errors use mm year^-2, and quantile MAE uses
-  mm day^-1. Internal summary-table metric names are unchanged for paper scripts.
+
+## Diagnostic tables
+
+`makediagnostics` writes `<variable>_diagnostics_summary.csv` in `overview/`
+and `<station>_<variable>_diagnostics_summary.csv` in `individual_stations/`,
+both under `file_path_figures_tables`. Each table compares raw and corrected data.
+
+Station tables use coincident valid years for observed and model yearly means.
+Overview tables report the domain yearly mean and the Theil-Sen slope of the
+yearly spatial-average series. Geographic grids use weights proportional to
+the cosine of latitude; projected grids use equal weights. Overview errors
+give each station equal weight (AE per station becomes MAE in the overview).
+
+CSV headings use plain-text units. For precipitation in `mm day^-1` with sum
+aggregation, quantile MAE uses `mm day^-1`, yearly means and yearly MAE use
+`mm year^-1`, and trends and trend errors use `mm year^-2`.
 
 ## Switzerland example application
 
@@ -128,17 +105,11 @@ python -m paper.scripts.make_outputs
 
 ### Individual scripts and CSV outputs
 
-Individual scripts include `make_maps`, `make_elevation_plots`, `make_qq_plots`,
-`make_quantile_residual_plots`, `make_annual_mae_plots`,
-`make_quantile_mae_plots`, `make_trend_ae_plots`, `make_trend_scatter_plots`,
-and `make_diagnostics_table`. Use `python -m paper.scripts.<name>` to run one.
-`cross_validation` runs the five-fold experiments, while `compare_matlab_python`
-runs the implementation comparison. The per-variable runners are `run_eqtm_tas`
-and `run_eqtm_pr`.
+Run any individual script in [`paper/scripts/`](../paper/scripts) with
+`python -m paper.scripts.<name>`. Use `run_eqtm_tas` or `run_eqtm_pr` for one
+variable, `cross_validation` for the five-fold experiments, or
+`compare_matlab_python` for the implementation comparison.
 
-The in-sample and cross-validation summary CSVs retain three method rows and
-six metric columns, with units in the metric headings. The detailed
-cross-validation CSV uses separate quantile, yearly and trend unit columns
-because temperature and precipitation share the same metric columns. The
-MATLAB-Python comparison likewise reports native units in its `Units` column.
-CSV units are plain text (for example, `mm year^-2`), not plotting markup.
+The in-sample and cross-validation summary CSVs have three method rows and
+six metric columns, with units in the headings. The fold-level CSV and the
+MATLAB-Python comparison use separate unit columns.

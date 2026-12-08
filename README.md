@@ -4,7 +4,7 @@ Software for bias correcting historical gridded climate data using station obser
 
 **Author:** Michael McCarthy
 
-EQTM is implemented in Python and MATLAB. The Python implementation is the main implementation. It was ported from the original MATLAB implementation, against which it was validated. The MATLAB-Python comparison is reported in Appendix B of the [accompanying paper](#associated-paper).
+EQTM is implemented in Python and MATLAB. The Python implementation is the main implementation. It was ported from the original MATLAB implementation, against which it was validated. The MATLAB-Python comparison is reported in Appendix B of the [associated paper](#associated-paper).
 
 ## Associated paper
 
@@ -35,15 +35,24 @@ correction, compute diagnostics, and make plots and tables.
 
 ### Python
 
+Use Python 3.10 or later. On Windows:
+
 ```powershell
-python -m venv .venv
-.venv\Scripts\activate
-python -m pip install -e .
-python -m scripts.run_eqtm
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m scripts.run_eqtm
 ```
 
-See the [Windows walkthrough](docs/example_setup_windows.txt) for detailed
-setup instructions.
+On Linux:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/python -m scripts.run_eqtm
+```
+
+The [Windows walkthrough](docs/example_setup_windows.md) provides additional
+setup and troubleshooting help.
 
 ### MATLAB
 
@@ -53,8 +62,10 @@ run('matlab/run_eqtm.m')
 
 The MATLAB implementation was developed and tested in MATLAB 2022a.
 
+## Further instructions
+
 For configuration, data requirements, and diagnostic output details, see the
 [usage guide](docs/usage.md).
 
-To reproduce the figures and tables in the accompanying paper, see the
+To reproduce the figures and tables in the associated paper, see the
 [Switzerland example application instructions](docs/usage.md#switzerland-example-application).

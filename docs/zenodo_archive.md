@@ -39,7 +39,7 @@ station/andermatt_zurich_pr.csv
 No boundary, Swiss-wide dataset or precomputed `output_data/` is needed.
 From the unpacked root, follow the README to install EQTM and run
 `python -m scripts.run_eqtm`, or use `run('matlab/run_eqtm.m')` in MATLAB.
-The Windows walkthrough is in `docs/example_setup_windows.txt`.
+See the [Windows walkthrough](example_setup_windows.md) for setup help.
 
 ## Record 2: Switzerland example application
 
