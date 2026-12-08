@@ -31,6 +31,7 @@ paper/figures_and_tables/*.csv
 
 # Files
 to-do_list.txt
+/docs/zenodo_archive.md
 
 # Local transfer files and pre-interpolation snapping experiment (not release inputs)
 /eqtm_figure_update.zip
